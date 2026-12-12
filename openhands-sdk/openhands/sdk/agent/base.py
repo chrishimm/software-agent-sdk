@@ -17,6 +17,7 @@ from pydantic import (
     Field,
     PrivateAttr,
     SerializeAsAny,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -283,7 +284,7 @@ class AgentBase(DiscriminatedUnionMixin, ABC):
 
     @model_validator(mode="before")
     @classmethod
-    def _validate_system_prompt_fields(cls, data: Any) -> Any:
+    def _validate_system_prompt_fields(cls, data: Any, info: ValidationInfo) -> Any:
         if not isinstance(data, dict):
             return data
         if (
@@ -293,7 +294,7 @@ class AgentBase(DiscriminatedUnionMixin, ABC):
             data["security_policy_filename"] = ""
         llm = data.get("llm")
         if isinstance(llm, dict) and "llms_for_routing" in llm:
-            llm = RouterLLM.model_validate_router(llm)
+            llm = RouterLLM.model_validate_router(llm, context=info.context)
             data["llm"] = llm
         _restore_routed_condenser_llm(data, llm)
         has_inline = data.get("system_prompt") is not None

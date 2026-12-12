@@ -3,7 +3,7 @@ from collections.abc import Sequence
 from enum import Enum
 from typing import Any, Final
 
-from pydantic import Field, SerializeAsAny, model_validator
+from pydantic import Field, SerializeAsAny, ValidationInfo, model_validator
 
 from openhands.sdk.context.condenser.base import (
     CondensationRequirement,
@@ -89,12 +89,15 @@ class LLMSummarizingCondenser(RollingCondenser):
 
     @model_validator(mode="before")
     @classmethod
-    def _restore_routed_llm(cls, data: Any) -> Any:
+    def _restore_routed_llm(cls, data: Any, info: ValidationInfo) -> Any:
         if not isinstance(data, dict):
             return data
         llm = data.get("llm")
         if isinstance(llm, dict) and "llms_for_routing" in llm:
-            return {**data, "llm": RouterLLM.model_validate_router(llm)}
+            return {
+                **data,
+                "llm": RouterLLM.model_validate_router(llm, context=info.context),
+            }
         return data
 
     @model_validator(mode="after")
